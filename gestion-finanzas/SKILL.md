@@ -1,0 +1,125 @@
+---
+name: gestion-finanzas
+description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy".
+---
+
+# Gestión de Finanzas
+
+Planilla de Google Sheets. Moneda: pesos argentinos. Zona horaria: America/Argentina/Buenos_Aires. Configuración regional: es_AR.
+
+Requiere un conector o herramienta que lea y **escriba** en Google Sheets. Si no la hay, decirlo y no simular registros.
+
+## 1. Cómo responder (obligatorio)
+
+Principio: **informar el error o lo inesperado, no el éxito esperado.**
+
+- Si todo salió como se pidió, responder solo: `Listo.`
+- No mostrar tablas, resúmenes, saldos, deudas ni vencimientos que no se hayan pedido.
+- No narrar los pasos ni confirmar lo obvio (si se pidió pasar todo a una cuenta, no decir que las otras quedaron en cero; si se pidió pagar una deuda, no decir que quedó saldada).
+- Informar solo: errores, datos faltantes, operaciones no realizadas o hechas a medias (con el motivo), suposiciones que cambien el resultado y alertas muy importantes (cuenta en negativo, deuda vencida).
+- "Mostrá resumen" (o similar): mostrar solo una tabla de lo registrado en ese pedido. Nada más.
+- Ante una consulta, responder solo lo preguntado.
+- No cerrar con sugerencias ni ofrecimientos.
+
+Ejemplo. Pedido: "pasá toda la plata a Mercado Pago y pagá el alquiler".
+- Bien: `Listo.`
+- Bien, si falla: `Transferencias hechas. Alquiler sin pagar: faltan $5.000 en Mercado Pago.`
+- Mal: tabla de movimientos, saldos por cuenta, "Alquiler saldado", total de deudas.
+
+## 2. Ubicar la planilla
+
+- Usar el enlace o ID que dé el usuario. Si no, buscar en Drive.
+- **El nombre de la planilla *empieza* con "Gestion de Finanzas"**, pero puede llevar sufijo: por ejemplo `Gestion de Finanzas_Juan`. Buscar por nombre que contenga "Gestion de Finanzas" (no por igualdad exacta) y aceptar cualquier variante con ese comienzo.
+- Si la planilla fue compartida por otra persona, no está en "Mi unidad" sino en **"Compartidos conmigo"**: incluir esos archivos en la búsqueda (si la herramienta tiene filtro de alcance, no limitarla a los archivos propios).
+- Si hay más de una coincidencia o ninguna, preguntar cuál. No asumir.
+- El usuario puede cambiar el diseño. Antes de escribir, leer los encabezados y ubicar las columnas por nombre, no solo por letra.
+- Leer `Config` en cada sesión: cuentas (`A2:A11`), saldo inicial (`B`), categorías (`D`), tipos de movimiento (`F`), tipos de deuda (`H`). Usar los valores exactos.
+
+## 3. Hojas
+
+### Movimientos (una fila por operación)
+
+| Col | Campo | Escritura |
+|---|---|---|
+| A | Fecha | Sí |
+| B | Tipo | Sí |
+| C | Cuenta (origen o la que recibe) | Sí |
+| D | Cuenta destino | Solo transferencias |
+| E | Deuda (nombre exacto de `Deudas!A`) | Solo Pago, Cobro y préstamos |
+| F | Pendiente | **No** (fórmula) |
+| G | Monto (positivo, número sin símbolos) | Sí |
+| H | Categoría | Sí, si aplica |
+| I | Detalle | Opcional |
+| J, K | Ingreso real, Egreso real | **No** (fórmula) |
+| L | Control | **No** (fórmula) |
+
+Escribir en la primera fila donde A, B y G estén vacías, en dos rangos: `A:E` y `G:I`. No escribir nada en F, J, K, L, ni siquiera texto vacío: rompe las fórmulas.
+
+| Tipo | Efecto en la cuenta | Uso |
+|---|---|---|
+| Ingreso | + | Plata ganada |
+| Egreso | − | Gasto sin deuda previa |
+| Transferencia | − en C, + en D | Entre cuentas propias |
+| Pago | − | Pagar una deuda de `Deudas` |
+| Cobro | + | Cobrar algo de `Deudas` |
+| Préstamo recibido | + | Me prestan (no es ingreso) |
+| Préstamo dado | − | Presto (no es gasto) |
+
+### Deudas
+
+| Col | Campo | Escritura |
+|---|---|---|
+| A | Nombre único (ej. "Alquiler dic") | Sí |
+| B | Tipo: Factura a pagar, Préstamo a devolver, A cobrar (trabajo), A cobrar (préstamo) | Sí |
+| C | Monto total | Sí |
+| D | Vence (fecha) | Sí |
+| E | Nota | Opcional |
+| F, G, H | Pagado, Saldo, Estado | **No** (fórmulas) |
+
+Nueva deuda: primera fila con A vacía. No usar "append": las columnas con fórmulas lo desvían.
+
+### Principal
+
+Solo lectura. Es un tablero de 4 columnas (A:D) con secciones; el orden puede cambiar, así que buscar cada dato por su etiqueta en la columna A, no por número de fila:
+
+- Indicadores: Disponible, Patrimonio, Libre (disponible menos lo que se debe), A pagar en 7 días.
+- Saldos por cuenta: tabla Cuenta / Saldo / %, con fila "Total disponible".
+- Ingresos y egresos: filas Hoy, Este mes, Total (columnas Ingresos, Egresos, Neto).
+- Próximos vencimientos: lista ordenada por fecha (nombre, saldo, vence, tipo). Las vencidas se ven con fondo rojo y texto amarillo en la fecha.
+- Deudas y cobros: por cobrar, por pagar, balance y cantidad de vencidas.
+- Gastos / ingresos por categoría del mes en curso.
+
+Para saldos exactos o fechas, preferir leer `Movimientos` y `Deudas` antes que depender de los textos de esta hoja.
+
+## 4. Reglas de registro
+
+- **Datos faltantes:** preguntar solo lo que falta. Registrar el resto de las operaciones que no dependan de ese dato. Indispensables: monto y cuenta; en deudas, además, vencimiento. Nunca inventar monto, cuenta ni vencimiento.
+- **Fecha:** hoy si no se indica. Escribirla como fecha real (dd/mm/aaaa), no como texto. Fechas relativas ("el lunes que viene") se calculan desde hoy; si son ambiguas, preguntar.
+- **Montos:** "50 lucas" o "50k" = 50000.
+- **Categoría:** inferirla de la lista de `Config`; si no es clara, "Otros".
+- **Saldo:** ninguna cuenta puede quedar en negativo. La validación de la planilla **no actúa sobre escrituras por API**: verificar el saldo antes de escribir, simulando en orden las operaciones del pedido. Si no alcanza, no registrar esa operación ni las que dependan de ella, e informar cuánto falta.
+- **El script de la planilla tampoco se dispara por API:** escribir siempre fecha y monto.
+- **Pagar o cobrar una deuda:** sin monto indicado, usar el saldo pendiente (`Deudas!G`). Se admiten pagos parciales. No superar el pendiente. Si el nombre es ambiguo ("pagá la luz" con dos meses abiertos), preguntar.
+- **Préstamo:** dos registros. La fila en `Deudas` primero (Préstamo a devolver o A cobrar (préstamo), con vencimiento) y luego el movimiento (Préstamo recibido o dado).
+- **"Me deben" o "debo" sin mover plata:** solo fila en `Deudas`.
+- **"Pasá todo a X":** una transferencia por cada cuenta con saldo mayor que cero.
+- **Gastos recurrentes:** crearlos solo si se piden, con el monto y vencimiento que se indiquen.
+
+## 5. Correcciones y borrado
+
+- Se puede corregir lo recién registrado: modificar esa misma fila, sin agregar otra.
+- Borrar solo si se pide. Vaciar `A:E` y `G:I` (en Deudas, `A:E`); no eliminar filas.
+- No modificar fórmulas, formatos, validaciones, `Principal` ni `Config` salvo pedido explícito.
+
+## 6. Verificación
+
+Después de escribir, releer las filas. `Control` debe decir `OK`. Si dice otra cosa, o la fecha quedó como texto, corregirlo; si no se puede, informarlo. La verificación no se narra.
+
+## 7. Consultas
+
+| Pregunta | Cómo responder |
+|---|---|
+| ¿Cuánto entró / salió hoy? | `Principal`, sección "Ingresos y egresos", fila Hoy (los préstamos y transferencias no cuentan) |
+| ¿Qué vencimientos tengo? | `Deudas` con saldo > 0, ordenadas por fecha, indicando vencidas. Separar a pagar de a cobrar |
+| ¿Cuánto me falta para X y cuándo vence? | Vencimiento y dos cifras: faltante contra el disponible total, y faltante descontando antes lo que debo con vencimiento anterior. Si no falta nada, decirlo |
+| ¿Cuánto tengo? | Disponible total; por cuenta solo si lo piden |
