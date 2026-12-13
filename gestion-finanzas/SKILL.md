@@ -1,6 +1,6 @@
 ---
 name: gestion-finanzas
-version: 2026-12-12.2
+version: 2026-12-13
 description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy".
 ---
 
@@ -46,7 +46,7 @@ Ejemplo. Pedido: "pasá toda la plata a Mercado Pago y pagá el alquiler".
 | B | Tipo | Sí |
 | C | Cuenta (origen o la que recibe) | Sí |
 | D | Cuenta destino | Solo transferencias |
-| E | Deuda (nombre exacto de `Deudas!A`) | Solo Pago, Cobro y préstamos |
+| E | Deuda (la **clave** exacta de `Deudas!J`, ej. `Luz dic (Negocio)`) | Solo Pago, Cobro y préstamos |
 | F | Pendiente | **No** (fórmula) |
 | G | Monto (positivo, número sin símbolos) | Sí |
 | H | Categoría | Sí, si aplica |
@@ -70,19 +70,22 @@ Escribir en la primera fila donde A, B y G estén vacías, en dos rangos: `A:E` 
 
 | Col | Campo | Escritura |
 |---|---|---|
-| A | Nombre único (ej. "Alquiler dic") | Sí |
+| A | Nombre (ej. "Luz dic"). Puede repetirse si la categoría es Casa y Negocio | Sí |
 | B | Tipo: Factura a pagar, Préstamo a devolver, A cobrar (trabajo), A cobrar (préstamo) | Sí |
-| C | Monto total | Sí |
-| D | Vence (fecha) | Sí |
-| E | Nota | Opcional |
-| F, G, H | Pagado, Saldo, Estado | **No** (fórmulas) |
-| I | Categoría (valor exacto de `Config!D`, ej. `Luz - Negocio`) | Sí, siempre que se pueda inferir |
+| C | Categoría (valor exacto de `Config!D`, ej. `Luz - Negocio`) | Sí, siempre que se pueda inferir |
+| D | Monto total | Sí |
+| E | Vence (fecha) | Sí |
+| F | Nota | Opcional |
+| G, H, I | Pagado, Saldo, Estado | **No** (fórmulas) |
+| J | Clave (auto) | **No** (fórmula) |
 
-La categoría de la deuda se copia a Movimientos (columna H) cuando se paga o cobra. Escribir `Deudas` en dos rangos: `A:E` e `I`; nunca en F, G, H.
+**Clave** (`J`): nombre + ` (Casa)` o ` (Negocio)` según el sufijo de la categoría; si la categoría no lleva sufijo, es solo el nombre. Ejemplos: `Luz dic` con `Luz - Negocio` → `Luz dic (Negocio)`; `Claro Dic` sin categoría → `Claro Dic`. En `Movimientos!E` se usa siempre la **clave**, no el nombre. Dos deudas con la misma clave se pisan: si ya existe, avisar y no crear otra.
+
+Escribir `Deudas` en dos rangos: `A:F` (nunca en G, H, I, J). La categoría de la deuda se copia a Movimientos (columna H) cuando se paga o cobra.
 
 Nueva deuda: primera fila con A vacía. No usar "append": las columnas con fórmulas lo desvían.
 
-Al registrar un **Pago o Cobro** en `Movimientos`, escribir en la columna H la categoría de esa deuda (`Deudas!I`). Si la deuda no tiene categoría, inferirla del nombre o preguntar si es ambigua (Casa/Negocio). Sin categoría con sufijo, el gasto no entra en "Casa vs Negocio" de `Principal`.
+Al registrar un **Pago o Cobro** en `Movimientos`, escribir en la columna E la clave de la deuda y en la H su categoría (`Deudas!C`). Si la deuda no tiene categoría, inferirla del nombre o preguntar si es ambigua (Casa/Negocio). Sin categoría con sufijo, el gasto no entra en "Casa vs Negocio" de `Principal`.
 
 ### Principal
 
@@ -111,10 +114,10 @@ Para saldos exactos o fechas, preferir leer `Movimientos` y `Deudas` antes que d
   - Si existe una sola variante (ej. `Insumos`, `Ventas`) o no lleva sufijo, usarla sin preguntar.
   - Si ninguna categoría encaja, "Otros".
   - Ejemplo: "pagué la luz del local, 54 mil, del Banco Nación" → Egreso, cuenta Banco Nación, monto 54000, categoría `Luz - Negocio`.
-  - Lo mismo vale para el nombre de las deudas (`Luz - Negocio dic`, `Alquiler - Casa dic`).
+  - Lo mismo vale para las deudas: la categoría va en la columna C y el nombre queda libre (`Luz dic`); la clave distingue Casa de Negocio.
 - **Saldo:** ninguna cuenta puede quedar en negativo. La validación de la planilla **no actúa sobre escrituras por API**: verificar el saldo antes de escribir, simulando en orden las operaciones del pedido. Si no alcanza, no registrar esa operación ni las que dependan de ella, e informar cuánto falta.
 - **El script de la planilla tampoco se dispara por API:** escribir siempre fecha y monto.
-- **Pagar o cobrar una deuda:** sin monto indicado, usar el saldo pendiente (`Deudas!G`). Se admiten pagos parciales. No superar el pendiente. Si el nombre es ambiguo ("pagá la luz" con dos meses abiertos), preguntar.
+- **Pagar o cobrar una deuda:** sin monto indicado, usar el saldo pendiente (`Deudas!H`). Se admiten pagos parciales. No superar el pendiente. Si el nombre es ambiguo ("pagá la luz" con dos meses abiertos), preguntar.
 - **Préstamo:** dos registros. La fila en `Deudas` primero (Préstamo a devolver o A cobrar (préstamo), con vencimiento) y luego el movimiento (Préstamo recibido o dado).
 - **"Me deben" o "debo" sin mover plata:** solo fila en `Deudas`.
 - **"Pasá todo a X":** una transferencia por cada cuenta con saldo mayor que cero.
@@ -123,7 +126,7 @@ Para saldos exactos o fechas, preferir leer `Movimientos` y `Deudas` antes que d
 ## 5. Correcciones y borrado
 
 - Se puede corregir lo recién registrado: modificar esa misma fila, sin agregar otra.
-- Borrar solo si se pide. Vaciar `A:E` y `G:I` (en Deudas, `A:E`); no eliminar filas.
+- Borrar solo si se pide. Vaciar `A:E` y `G:I` (en Deudas, `A:F`); no eliminar filas.
 - No modificar fórmulas, formatos, validaciones, `Principal` ni `Config` salvo pedido explícito.
 
 ## 6. Verificación
@@ -149,5 +152,6 @@ Cuando el usuario diga "actualizá la skill", "se cambió la planilla" o similar
 3. Si no se puede leer la URL, decirlo; no inventar cambios.
 
 Cambios recientes:
+- 2026-12-13: `Deudas` reordenada (Categoría en C, Monto D, Vence E, Nota F, Pagado G, Saldo H, Estado I) con columna Clave (J); `Movimientos!E` usa la clave; el nombre ya no necesita ser único.
 - 2026-12-12.2: `Deudas` tiene columna I (Categoría); Pago/Cobro copian la categoría a Movimientos H; sección "Casa vs Negocio" en Principal; colores por categoría.
 - 2026-12-12: categorías separadas en Casa / Negocio (con pregunta si hay ambigüedad); Principal descrita por secciones; búsqueda de la planilla por nombre que empiece con "Gestion de Finanzas", incluyendo "Compartidos conmigo"; sección de actualización.
