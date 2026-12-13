@@ -1,7 +1,8 @@
 ---
 name: gestion-finanzas
-version: 2026-12-13
-description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy".
+metadata:
+  version: "2026-12-13.2"
+description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy". También guía la configuración inicial de una planilla nueva (cuentas, saldos iniciales y categorías).
 ---
 
 # Gestión de Finanzas
@@ -144,14 +145,34 @@ Después de escribir, releer las filas. `Control` debe decir `OK`. Si dice otra 
 
 ## 8. Actualización de esta skill
 
-Este archivo se mantiene en `https://raw.githubusercontent.com/mcktech/mck_sheets/main/gestion-finanzas/SKILL.md`. La versión está en el encabezado (`version`).
+Este archivo se mantiene en `https://raw.githubusercontent.com/mcktech/mck_sheets/main/gestion-finanzas/SKILL.md`. La versión está en `metadata.version` del encabezado.
 
 Cuando el usuario diga "actualizá la skill", "se cambió la planilla" o similar:
-1. Leer el archivo de esa URL.
-2. Si su `version` es más nueva que la de la skill instalada, reemplazar la skill por esa versión (conservando el nombre `gestion-finanzas`) y decir solo: `Skill actualizada a AAAA-MM-DD.` Si es igual, decir: `Ya está al día.`
-3. Si no se puede leer la URL, decirlo; no inventar cambios.
+1. Bajar el archivo de esa URL (con `curl`) y leer su `metadata.version`.
+2. Si es igual o más vieja que la de esta skill, decir: `Ya está al día.`
+3. Si es más nueva, armar el paquete: un zip llamado `gestion-finanzas.skill` que contenga `gestion-finanzas/SKILL.md` con el archivo bajado, sin cambios, y entregarlo con `present_files`. Decir: `Hay una versión nueva (AAAA-MM-DD). Instalala desde el archivo.` No decir que quedó actualizada hasta que la persona la instale: desde el chat no se puede reemplazar una skill instalada.
+4. Si no se puede leer la URL, decirlo; no inventar cambios.
 
 Cambios recientes:
+- 2026-12-13.2: la versión pasa a `metadata.version` (el empaquetado no admite `version` suelta); la actualización arma el `.skill` y lo entrega; nueva sección 9 de configuración inicial.
 - 2026-12-13: `Deudas` reordenada (Categoría en C, Monto D, Vence E, Nota F, Pagado G, Saldo H, Estado I) con columna Clave (J); `Movimientos!E` usa la clave; el nombre ya no necesita ser único.
 - 2026-12-12.2: `Deudas` tiene columna I (Categoría); Pago/Cobro copian la categoría a Movimientos H; sección "Casa vs Negocio" en Principal; colores por categoría.
 - 2026-12-12: categorías separadas en Casa / Negocio (con pregunta si hay ambigüedad); Principal descrita por secciones; búsqueda de la planilla por nombre que empiece con "Gestion de Finanzas", incluyendo "Compartidos conmigo"; sección de actualización.
+
+## 9. Configuración inicial (planilla nueva)
+
+Cuándo: la persona pide configurar, empezar o armar su planilla, o `Config` todavía tiene las cuentas genéricas (Efectivo, Banco, Mercado Pago, Cuenta DNI) con saldo inicial 0 y `Movimientos` está vacía. Quien configura suele no ser técnica: hablar en simple, sin nombres de columnas ni de fórmulas.
+
+Acá no rige la respuesta mínima de la sección 1: se conversa, con una pregunta por vez. Pedir la configuración es el pedido explícito que la sección 5 exige para modificar `Config`. Solo se tocan las columnas `A`, `B` y `D` de `Config`; nunca `F` ni `H`.
+
+1. **Leer antes de tocar.** Leer `Config` y `Movimientos`. Si `Movimientos` ya tiene filas, no renombrar ni quitar cuentas o categorías que esas filas usen, porque quedarían huérfanas. Avisar y preguntar qué prefiere.
+2. **Cuentas.** Preguntar qué cuentas usa (efectivo, bancos, billeteras virtuales) y cuánto hay hoy en cada una.
+   - Escribir el nombre en `Config!A2:A11` y el saldo en `B` (número sin símbolos). Máximo 10 cuentas. Si necesita más, decir que quien armó la planilla tiene que ampliarla.
+   - El saldo inicial es lo que hay hoy: los movimientos que se carguen después se suman o restan a ese número. Si `Movimientos` ya tiene filas, es el saldo anterior a la primera.
+   - Los nombres no se repiten. Una cuenta es un lugar donde hay plata (Mercado Pago, un banco, el efectivo), no un uso. Si pide una "Caja negocio" o una "Caja casa", explicar que eso se resuelve con las categorías Casa / Negocio, porque si no cada cobro se carga dos veces y el saldo deja de coincidir con la app.
+   - Las cuentas genéricas que no use se vacían (nombre y saldo), y las que quedan se compactan arriba, sin filas vacías en el medio.
+3. **Categorías.** La plantilla ya trae categorías separadas en Casa y Negocio (`Luz - Casa`, `Luz - Negocio`, `Alquiler - Negocio`, `Internet - Casa`, etc.) más `Servicios prestados`, `Ventas`, `Insumos` y `Otros`.
+   - Mostrar la lista y preguntar si le sirve así o si quiere agregar, quitar o renombrar.
+   - Las nuevas llevan el sufijo ` - Casa` o ` - Negocio` (con espacios alrededor del guion y esas mayúsculas) si son de un solo ámbito, y ninguno si son generales. Mantener `Otros`.
+   - Confirmar la lista final antes de escribir. Escribir en `Config!D2:D30` (hasta 29), sin huecos, y vaciar las que sobren.
+4. **Verificar.** Releer `Config`. El total de cuentas en `Principal` debe ser la suma de los saldos iniciales. Al terminar, un resumen corto de las cuentas y categorías que quedaron, y avisar que ya puede cargar movimientos.
