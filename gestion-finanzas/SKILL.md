@@ -1,7 +1,7 @@
 ---
 name: gestion-finanzas
 metadata:
-  version: "2026-12-13.2"
+  version: "2026-12-13.3"
 description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy". También guía la configuración inicial de una planilla nueva (cuentas, saldos iniciales y categorías).
 ---
 
@@ -154,6 +154,7 @@ Cuando el usuario diga "actualizá la skill", "se cambió la planilla" o similar
 4. Si no se puede leer la URL, decirlo; no inventar cambios.
 
 Cambios recientes:
+- 2026-12-13.3: aclarado que cada lugar físico con plata es una cuenta (ej. Caja negocio, Caja casa); la categoría Casa / Negocio dice el uso, no dónde está la plata.
 - 2026-12-13.2: la versión pasa a `metadata.version` (el empaquetado no admite `version` suelta); la actualización arma el `.skill` y lo entrega; nueva sección 9 de configuración inicial.
 - 2026-12-13: `Deudas` reordenada (Categoría en C, Monto D, Vence E, Nota F, Pagado G, Saldo H, Estado I) con columna Clave (J); `Movimientos!E` usa la clave; el nombre ya no necesita ser único.
 - 2026-12-12.2: `Deudas` tiene columna I (Categoría); Pago/Cobro copian la categoría a Movimientos H; sección "Casa vs Negocio" en Principal; colores por categoría.
@@ -169,7 +170,7 @@ Acá no rige la respuesta mínima de la sección 1: se conversa, con una pregunt
 2. **Cuentas.** Preguntar qué cuentas usa (efectivo, bancos, billeteras virtuales) y cuánto hay hoy en cada una.
    - Escribir el nombre en `Config!A2:A11` y el saldo en `B` (número sin símbolos). Máximo 10 cuentas. Si necesita más, decir que quien armó la planilla tiene que ampliarla.
    - El saldo inicial es lo que hay hoy: los movimientos que se carguen después se suman o restan a ese número. Si `Movimientos` ya tiene filas, es el saldo anterior a la primera.
-   - Los nombres no se repiten. Una cuenta es un lugar donde hay plata (Mercado Pago, un banco, el efectivo), no un uso. Si pide una "Caja negocio" o una "Caja casa", explicar que eso se resuelve con las categorías Casa / Negocio, porque si no cada cobro se carga dos veces y el saldo deja de coincidir con la app.
+   - Los nombres no se repiten. Una cuenta es un lugar físico donde hay plata (la caja del local, la caja de la casa, una billetera, un banco), con un saldo real que tiene que coincidir. Si hay plata en lugares distintos, cada uno es una cuenta, aunque sea del negocio ("Caja negocio" y "Caja casa" son cuentas válidas). Si pide cuentas "Casa" y "Negocio" pero toda la plata está en el mismo lugar, explicar que eso se separa con las categorías Casa / Negocio, porque si no cada cobro se carga dos veces y el saldo deja de coincidir con la app. La cuenta dice dónde está la plata y la categoría dice para qué se usó (ej. pagar la luz de la casa con plata de la caja del negocio: cuenta `Caja negocio`, categoría `Luz - Casa`).
    - Las cuentas genéricas que no use se vacían (nombre y saldo), y las que quedan se compactan arriba, sin filas vacías en el medio.
 3. **Categorías.** La plantilla ya trae categorías separadas en Casa y Negocio (`Luz - Casa`, `Luz - Negocio`, `Alquiler - Negocio`, `Internet - Casa`, etc.) más `Servicios prestados`, `Ventas`, `Insumos` y `Otros`.
    - Mostrar la lista y preguntar si le sirve así o si quiere agregar, quitar o renombrar.
