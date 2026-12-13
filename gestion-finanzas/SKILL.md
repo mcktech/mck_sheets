@@ -1,6 +1,6 @@
 ---
 name: gestion-finanzas
-version: 2026-12-12
+version: 2026-12-12.2
 description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy".
 ---
 
@@ -76,8 +76,13 @@ Escribir en la primera fila donde A, B y G estén vacías, en dos rangos: `A:E` 
 | D | Vence (fecha) | Sí |
 | E | Nota | Opcional |
 | F, G, H | Pagado, Saldo, Estado | **No** (fórmulas) |
+| I | Categoría (valor exacto de `Config!D`, ej. `Luz - Negocio`) | Sí, siempre que se pueda inferir |
+
+La categoría de la deuda se copia a Movimientos (columna H) cuando se paga o cobra. Escribir `Deudas` en dos rangos: `A:E` e `I`; nunca en F, G, H.
 
 Nueva deuda: primera fila con A vacía. No usar "append": las columnas con fórmulas lo desvían.
+
+Al registrar un **Pago o Cobro** en `Movimientos`, escribir en la columna H la categoría de esa deuda (`Deudas!I`). Si la deuda no tiene categoría, inferirla del nombre o preguntar si es ambigua (Casa/Negocio). Sin categoría con sufijo, el gasto no entra en "Casa vs Negocio" de `Principal`.
 
 ### Principal
 
@@ -88,7 +93,10 @@ Solo lectura. Es un tablero de 4 columnas (A:D) con secciones; el orden puede ca
 - Ingresos y egresos: filas Hoy, Este mes, Total (columnas Ingresos, Egresos, Neto).
 - Próximos vencimientos: lista ordenada por fecha (nombre, saldo, vence, tipo). Las vencidas se ven con fondo rojo y texto amarillo en la fecha.
 - Deudas y cobros: por cobrar, por pagar, balance y cantidad de vencidas.
+- Casa vs Negocio: gastos del mes y totales de categorías `- Casa`, `- Negocio` y sin clasificar.
 - Gastos / ingresos por categoría del mes en curso.
+
+En `Movimientos` y `Deudas`, las categorías Casa se pintan en azul y las de Negocio en ámbar (solo formato; no escribir colores).
 
 Para saldos exactos o fechas, preferir leer `Movimientos` y `Deudas` antes que depender de los textos de esta hoja.
 
@@ -141,4 +149,5 @@ Cuando el usuario diga "actualizá la skill", "se cambió la planilla" o similar
 3. Si no se puede leer la URL, decirlo; no inventar cambios.
 
 Cambios recientes:
+- 2026-12-12.2: `Deudas` tiene columna I (Categoría); Pago/Cobro copian la categoría a Movimientos H; sección "Casa vs Negocio" en Principal; colores por categoría.
 - 2026-12-12: categorías separadas en Casa / Negocio (con pregunta si hay ambigüedad); Principal descrita por secciones; búsqueda de la planilla por nombre que empiece con "Gestion de Finanzas", incluyendo "Compartidos conmigo"; sección de actualización.
