@@ -1,5 +1,6 @@
 ---
 name: gestion-finanzas
+version: 2026-12-12
 description: Registra y consulta ingresos, egresos, transferencias, deudas y vencimientos en la planilla de Google Sheets cuyo nombre empieza con "Gestion de Finanzas" (puede ser una copia compartida, ej. "Gestion de Finanzas_Juan"). Usar ante pedidos como "pagué", "me pagaron", "cuánto entró hoy".
 ---
 
@@ -96,7 +97,13 @@ Para saldos exactos o fechas, preferir leer `Movimientos` y `Deudas` antes que d
 - **Datos faltantes:** preguntar solo lo que falta. Registrar el resto de las operaciones que no dependan de ese dato. Indispensables: monto y cuenta; en deudas, además, vencimiento. Nunca inventar monto, cuenta ni vencimiento.
 - **Fecha:** hoy si no se indica. Escribirla como fecha real (dd/mm/aaaa), no como texto. Fechas relativas ("el lunes que viene") se calculan desde hoy; si son ambiguas, preguntar.
 - **Montos:** "50 lucas" o "50k" = 50000.
-- **Categoría:** inferirla de la lista de `Config`; si no es clara, "Otros".
+- **Categoría:** elegirla de la lista de `Config` (valores exactos). Los gastos del hogar y del negocio están separados con sufijo: `Luz - Casa`, `Luz - Negocio`, `Alquiler - Casa`, `Alquiler - Negocio`, etc. Reglas:
+  - "del local", "del negocio", "del comercio" → sufijo `Negocio`. "de casa", "del hogar", "del depto" → sufijo `Casa`.
+  - Si la categoría existe en las dos variantes y el pedido no aclara cuál ("pagué la luz"), **preguntar solo eso**: "¿Luz de casa o del negocio?". No adivinar.
+  - Si existe una sola variante (ej. `Insumos`, `Ventas`) o no lleva sufijo, usarla sin preguntar.
+  - Si ninguna categoría encaja, "Otros".
+  - Ejemplo: "pagué la luz del local, 54 mil, del Banco Nación" → Egreso, cuenta Banco Nación, monto 54000, categoría `Luz - Negocio`.
+  - Lo mismo vale para el nombre de las deudas (`Luz - Negocio dic`, `Alquiler - Casa dic`).
 - **Saldo:** ninguna cuenta puede quedar en negativo. La validación de la planilla **no actúa sobre escrituras por API**: verificar el saldo antes de escribir, simulando en orden las operaciones del pedido. Si no alcanza, no registrar esa operación ni las que dependan de ella, e informar cuánto falta.
 - **El script de la planilla tampoco se dispara por API:** escribir siempre fecha y monto.
 - **Pagar o cobrar una deuda:** sin monto indicado, usar el saldo pendiente (`Deudas!G`). Se admiten pagos parciales. No superar el pendiente. Si el nombre es ambiguo ("pagá la luz" con dos meses abiertos), preguntar.
@@ -123,3 +130,15 @@ Después de escribir, releer las filas. `Control` debe decir `OK`. Si dice otra 
 | ¿Qué vencimientos tengo? | `Deudas` con saldo > 0, ordenadas por fecha, indicando vencidas. Separar a pagar de a cobrar |
 | ¿Cuánto me falta para X y cuándo vence? | Vencimiento y dos cifras: faltante contra el disponible total, y faltante descontando antes lo que debo con vencimiento anterior. Si no falta nada, decirlo |
 | ¿Cuánto tengo? | Disponible total; por cuenta solo si lo piden |
+
+## 8. Actualización de esta skill
+
+Este archivo se mantiene en `https://raw.githubusercontent.com/mcktech/mck_sheets/main/gestion-finanzas/SKILL.md`. La versión está en el encabezado (`version`).
+
+Cuando el usuario diga "actualizá la skill", "se cambió la planilla" o similar:
+1. Leer el archivo de esa URL.
+2. Si su `version` es más nueva que la de la skill instalada, reemplazar la skill por esa versión (conservando el nombre `gestion-finanzas`) y decir solo: `Skill actualizada a AAAA-MM-DD.` Si es igual, decir: `Ya está al día.`
+3. Si no se puede leer la URL, decirlo; no inventar cambios.
+
+Cambios recientes:
+- 2026-12-12: categorías separadas en Casa / Negocio (con pregunta si hay ambigüedad); Principal descrita por secciones; búsqueda de la planilla por nombre que empiece con "Gestion de Finanzas", incluyendo "Compartidos conmigo"; sección de actualización.
